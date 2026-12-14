@@ -18,7 +18,7 @@ export function BeerListItem({ beer }: BeerListItemProps) {
     >
       <ItemMedia className="flex size-14 items-center justify-center overflow-hidden rounded-md bg-primary/15 text-primary">
         {beer.photoUrl ? (
-          <img src={beer.photoUrl} alt="" className="size-full object-cover" loading="lazy" />
+          <img src={beer.thumbnailUrl ?? beer.photoUrl} alt="" className="size-full object-cover" loading="lazy" />
         ) : (
           <BeerIcon className="size-5" />
         )}

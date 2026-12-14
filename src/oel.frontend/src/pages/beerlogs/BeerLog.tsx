@@ -81,11 +81,18 @@ export default function BeerLog() {
       </header>
 
       {log.photoUrl && (
-        <img
-          src={log.photoUrl}
-          alt={`Foto zum Bier-Log${beer ? ` von ${beer.name}` : ""}`}
-          className="mt-5 aspect-video max-h-128 w-full rounded-lg bg-muted object-cover"
-        />
+        <div>
+          <img
+            src={log.photoUrl}
+            alt={`Foto zum Bier-Log${beer ? ` von ${beer.name}` : ""}`}
+            className="mt-5 aspect-video max-h-128 w-full rounded-lg bg-muted object-cover"
+          />
+          {log.originalPhotoUrl && (
+            <a href={log.originalPhotoUrl} className="mt-2 inline-block text-sm text-primary underline underline-offset-4">
+              Original herunterladen
+            </a>
+          )}
+        </div>
       )}
 
       <Card className="mt-5 rounded-lg text-base">

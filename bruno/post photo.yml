@@ -1,0 +1,30 @@
+info:
+  name: post photo
+  type: http
+  seq: 14
+
+http:
+  method: POST
+  url: "{{API_URL}}/photo"
+  body:
+    type: multipart-form
+    data:
+      - name: photo
+        type: file
+        value: []
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Select a local image for the `photo` field. Maximum 10 MB and 50 megapixels.
+  Returns 201 with `id`, `thumbnailUrl`, `displayUrl`, and `originalUrl`.
+  Pass `id` as the `photoId` text field when creating/updating a beer or beer log.
+  GET the returned URLs for the 320px thumbnail, 1600px display image, or original download.
+  Only JPEG, PNG, WebP, GIF, AVIF, HEIC, and HEIF are accepted; actual bytes are validated.
+  Unattached IDs expire after 24 hours; cleanup runs daily at 03:00 UTC.
+  Entity POST/PUT endpoints no longer accept file uploads directly.

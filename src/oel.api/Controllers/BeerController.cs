@@ -9,7 +9,7 @@ namespace Oel.Api.Controllers;
 
 [ApiController]
 [Route("[controller]")]
-public class BeerController(OelContext oelContext) : ControllerBase
+public class BeerController(OelContext oelContext, PhotoStore photoStore) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Get(CancellationToken cancellationToken)
@@ -29,6 +29,7 @@ public class BeerController(OelContext oelContext) : ControllerBase
                 beer.TastingNotes,
                 beer.GeneralNotes,
                 HasPhoto = beer.Photo != null,
+                beer.PhotoId,
             })
             .ToListAsync(cancellationToken);
 
@@ -43,7 +44,9 @@ public class BeerController(OelContext oelContext) : ControllerBase
             beer.Appearance,
             beer.TastingNotes,
             beer.GeneralNotes,
-            beer.HasPhoto ? $"/api/beer/{beer.Id}/photo" : null)));
+            beer.PhotoId is Guid id ? PhotoStore.Url(id, "display") : beer.HasPhoto ? $"/api/beer/{beer.Id}/photo" : null,
+            beer.PhotoId is Guid thumbnailId ? PhotoStore.Url(thumbnailId, "thumbnail") : beer.HasPhoto ? $"/api/beer/{beer.Id}/photo" : null,
+            beer.PhotoId is Guid originalId ? PhotoStore.Url(originalId, "original") : beer.HasPhoto ? $"/api/beer/{beer.Id}/photo" : null)));
     }
 
     [HttpPost]
@@ -51,6 +54,8 @@ public class BeerController(OelContext oelContext) : ControllerBase
         [FromForm] CreateBeerRequest request,
         CancellationToken cancellationToken)
     {
+        if (Request.Form.Files.Count > 0)
+            return Problem(statusCode: 400, detail: "Upload photos to /api/photo first and submit photoId.");
         if (string.IsNullOrWhiteSpace(request.Name))
         {
             ModelState.AddModelError(nameof(request.Name), "Name is required.");
@@ -76,10 +81,11 @@ public class BeerController(OelContext oelContext) : ControllerBase
             ModelState.AddModelError(nameof(request.Ibu), "IBU cannot be negative.");
         }
 
-        var (photo, photoError) = await PhotoUpload.ReadAsync(request.Photo, cancellationToken);
+        await using var transaction = await photoStore.BeginChangeAsync(cancellationToken);
+        var photoError = await photoStore.ValidateAttachmentAsync(request.PhotoId, null, cancellationToken);
         if (photoError is not null)
         {
-            ModelState.AddModelError(nameof(request.Photo), photoError);
+            ModelState.AddModelError(nameof(request.PhotoId), photoError);
         }
 
         if (!ModelState.IsValid)
@@ -98,12 +104,12 @@ public class BeerController(OelContext oelContext) : ControllerBase
             Appearance = request.Appearance?.Trim(),
             TastingNotes = request.TastingNotes?.Trim(),
             GeneralNotes = request.GeneralNotes?.Trim(),
-            Photo = photo?.Bytes,
-            PhotoContentType = photo?.ContentType,
+            PhotoId = request.PhotoId,
         };
 
         oelContext.Beers.Add(beer);
         await oelContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return Ok(BeerResponse.FromEntity(beer));
     }
@@ -111,6 +117,10 @@ public class BeerController(OelContext oelContext) : ControllerBase
     [HttpGet("{id:int}/photo")]
     public async Task<IActionResult> GetPhoto(int id, CancellationToken cancellationToken)
     {
+        var photoId = await oelContext.Beers.Where(beer => beer.Id == id)
+            .Select(beer => beer.PhotoId).SingleOrDefaultAsync(cancellationToken);
+        if (photoId is Guid assetId) return Redirect(PhotoStore.Url(assetId, "original"));
+
         var photo = await oelContext.Beers
             .AsNoTracking()
             .Where(beer => beer.Id == id)
@@ -133,6 +143,9 @@ public class BeerController(OelContext oelContext) : ControllerBase
         [FromForm] UpdateBeerRequest request,
         CancellationToken cancellationToken)
     {
+        if (Request.Form.Files.Count > 0)
+            return Problem(statusCode: 400, detail: "Upload photos to /api/photo first and submit photoId.");
+        await using var transaction = await photoStore.BeginChangeAsync(cancellationToken);
         var beer = await oelContext.Beers
             .SingleOrDefaultAsync(candidate => candidate.Id == id, cancellationToken);
 
@@ -166,15 +179,15 @@ public class BeerController(OelContext oelContext) : ControllerBase
             ModelState.AddModelError(nameof(request.Ibu), "IBU cannot be negative.");
         }
 
-        if (request.RemovePhoto && request.Photo is not null)
+        if (request.RemovePhoto && request.PhotoId is not null)
         {
-            ModelState.AddModelError(nameof(request.Photo), "A photo cannot be uploaded and removed at the same time.");
+            ModelState.AddModelError(nameof(request.PhotoId), "A photo cannot be uploaded and removed at the same time.");
         }
 
-        var (photo, photoError) = await PhotoUpload.ReadAsync(request.Photo, cancellationToken);
+        var photoError = await photoStore.ValidateAttachmentAsync(request.PhotoId, beer.PhotoId, cancellationToken);
         if (photoError is not null)
         {
-            ModelState.AddModelError(nameof(request.Photo), photoError);
+            ModelState.AddModelError(nameof(request.PhotoId), photoError);
         }
 
         if (!ModelState.IsValid)
@@ -192,18 +205,15 @@ public class BeerController(OelContext oelContext) : ControllerBase
         beer.TastingNotes = NormalizeOptionalText(request.TastingNotes);
         beer.GeneralNotes = NormalizeOptionalText(request.GeneralNotes);
 
-        if (photo is not null)
+        if (request.PhotoId is not null || request.RemovePhoto)
         {
-            beer.Photo = photo.Bytes;
-            beer.PhotoContentType = photo.ContentType;
-        }
-        else if (request.RemovePhoto)
-        {
+            beer.PhotoId = request.PhotoId;
             beer.Photo = null;
             beer.PhotoContentType = null;
         }
 
         await oelContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return Ok(BeerResponse.FromEntity(beer));
     }
 

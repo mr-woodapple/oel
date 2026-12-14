@@ -9,5 +9,5 @@ public sealed class CreateBeerLogRequest
     public BeerLogLocationRequest? Location { get; init; }
     public DateTimeOffset? DateLogged { get; init; }
     public int BeerId { get; init; }
-    public IFormFile? Photo { get; init; }
+    public Guid? PhotoId { get; init; }
 }

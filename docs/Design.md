@@ -31,3 +31,53 @@ when omitted or null and clears it when empty.
 
 The `AddBeerCountry` migration adds a nullable column without changing existing
 beer data. As with other migrations, it is applied automatically at API startup.
+
+## Photo uploads
+
+Selecting a photo in either beer or beer-log create/edit forms immediately starts
+`POST /api/photo` with a multipart `photo` file. The form shows a preview and upload
+status and cannot save while a selected upload is pending or failed. Retry or remove
+the selection to continue. Closing the form cancels the client request and discards
+its draft; a request already completed by the server is covered by orphan cleanup.
+
+The upload returns `id`, `thumbnailUrl`, `displayUrl`, and `originalUrl`. Subsequent
+beer/log POST/PUT requests use a multipart text `photoId`, not a file. PUT keeps
+the current photo if `photoId` and `removePhoto` are omitted; `removePhoto=true`
+clears it. Combining removal with a photo ID is invalid. An unknown, expired, or
+already-attached ID is rejected; attachment and the entity save are transactional.
+An unattached ID expires 24 hours after upload. Failed entity saves do not discard
+the upload, provided it has not expired.
+
+Magick.NET validates image content, not the browser's MIME label. JPEG, PNG, WebP,
+GIF, AVIF, HEIC, and HEIF inputs are supported, up to 10 MB and 50 megapixels, with
+each dimension at most 20,000px. Processing concurrency and native resources are
+bounded. Excess concurrent uploads return 429 rather than queueing unbounded data.
+Corrupt or unsupported input returns 400.
+
+Each photo has three database variants:
+
+- `thumbnail`: WebP, at most 320px on its longest edge, used by lists.
+- `display`: WebP, at most 1600px on its longest edge, used by details and previews.
+- `original`: unchanged original bytes, available as a download.
+
+Derivatives preserve aspect ratio, never upscale, apply orientation, convert to
+sRGB, and strip metadata. Animated files use a static first-frame derivative.
+Originals retain their metadata, including possible GPS coordinates, and animation.
+Beer/log responses expose `photoUrl` (display), `thumbnailUrl`, and
+`originalPhotoUrl`. Fixed variant URLs use photo IDs and cache validators, so
+replacement does not reuse a stale URL. Existing owner-based `/photo` routes
+continue to return legacy originals or redirect to the new original.
+
+At 03:00 UTC each day, a hosted background job deletes photos uploaded more than
+24 hours ago only if neither a beer nor a log references them. This includes
+cancelled forms, discarded replacements, and photos detached by edits/deletion.
+Daily timing means abandoned uploads normally remain for 24-48 hours. No beer or
+log is deleted by this job. Successful execution state is stored in SQL Server;
+startup catches up after downtime and failures retry in five minutes. Database
+coordination protects cleanup and attachment from racing and overlapping workers.
+
+`AddPhotoAssets` is additive and retains legacy photo columns. A separate hosted
+worker incrementally converts legacy photos on startup and once a day. It checks
+the source again before attaching, so concurrent edits are not overwritten.
+Unconvertible originals remain accessible and conversion failures are logged and
+retried; redundant legacy columns can be removed in a future verified migration.

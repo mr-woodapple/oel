@@ -19,6 +19,7 @@ public class BeerLog
     // Optional photo stored separately from normal API responses.
     public byte[]? Photo { get; set; }
     public string? PhotoContentType { get; set; }
+    public Guid? PhotoId { get; set; }
 
     // Foreign Key to the Beer
     public int BeerId { get; set; }

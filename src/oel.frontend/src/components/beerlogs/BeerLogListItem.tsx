@@ -22,7 +22,7 @@ export function BeerLogListItem({ log, beer }: BeerLogListItemProps) {
     >
       <ItemMedia className="flex size-14 items-center justify-center overflow-hidden rounded-md bg-primary/15 text-primary">
         {log.photoUrl ? (
-          <img src={log.photoUrl} alt="" className="size-full object-cover" loading="lazy" />
+          <img src={log.thumbnailUrl ?? log.photoUrl} alt="" className="size-full object-cover" loading="lazy" />
         ) : (
           <BeerIcon className="size-5" />
         )}

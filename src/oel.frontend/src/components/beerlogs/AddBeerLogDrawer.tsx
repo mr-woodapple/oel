@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState, type FormEvent } from "react";
 
 import { useBeer } from "@/api/hooks/useBeer";
 import { useBeerLogs } from "@/api/hooks/useBeerLogs";
+import { usePhotoUpload } from "@/api/hooks/usePhotoUpload";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,7 +39,7 @@ export function AddBeerLogDrawer({
   const [dateLogged, setDateLogged] = useState(() => beerLog
     ? toLocalDateTimeInput(new Date(beerLog.dateLogged))
     : toLocalDateTimeInput());
-  const [photo, setPhoto] = useState<File | null>(null);
+  const photoUpload = usePhotoUpload(open, beerLog?.id);
   const [removePhoto, setRemovePhoto] = useState(false);
 
   useEffect(() => {
@@ -52,7 +53,6 @@ export function AddBeerLogDrawer({
     setDateLogged(beerLog
       ? toLocalDateTimeInput(new Date(beerLog.dateLogged))
       : toLocalDateTimeInput());
-    setPhoto(null);
     setRemovePhoto(false);
   }, [beerLog, open]);
 
@@ -68,6 +68,7 @@ export function AddBeerLogDrawer({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (photoUpload.blocked || addBeerLog.isPending || updateBeerLog.isPending) return;
 
     const displayedOriginalDate = beerLog
       ? toLocalDateTimeInput(new Date(beerLog.dateLogged))
@@ -80,7 +81,7 @@ export function AddBeerLogDrawer({
       dateLogged: beerLog && dateLogged === displayedOriginalDate
         ? beerLog.dateLogged
         : localDateTimeToOffset(dateLogged),
-      photo,
+      photoId: photoUpload.photoId,
     };
 
     try {
@@ -218,8 +219,8 @@ export function AddBeerLogDrawer({
 
               <PhotoInput
                 id="beer-log-photo"
-                photo={photo}
-                onChange={setPhoto}
+                upload={photoUpload}
+                disabled={addBeerLog.isPending || updateBeerLog.isPending}
                 existingPhotoUrl={beerLog?.photoUrl}
                 existingPhotoRemoved={removePhoto}
                 onExistingPhotoRemovedChange={setRemovePhoto}
@@ -229,7 +230,7 @@ export function AddBeerLogDrawer({
               <Button
                 type="submit"
                 form="beer-log-form"
-                disabled={!beerId || addBeerLog.isPending || updateBeerLog.isPending || beers.isError}
+                disabled={!beerId || photoUpload.blocked || addBeerLog.isPending || updateBeerLog.isPending || beers.isError}
               >
                 {addBeerLog.isPending || updateBeerLog.isPending
                   ? "Wird gespeichert …"

@@ -86,7 +86,7 @@ function createBeerFormData(beer: CreateBeerInput, removePhoto = false) {
   if (beer.appearance !== null) formData.append("appearance", beer.appearance);
   if (beer.tastingNotes !== null) formData.append("tastingNotes", beer.tastingNotes);
   if (beer.generalNotes !== null) formData.append("generalNotes", beer.generalNotes);
-  if (beer.photo !== null) formData.append("photo", beer.photo);
+  if (beer.photoId !== null) formData.append("photoId", beer.photoId);
   if (removePhoto) formData.append("removePhoto", "true");
 
   return formData;

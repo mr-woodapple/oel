@@ -3,8 +3,21 @@ using Microsoft.EntityFrameworkCore;
 using Oel.Api.Binding;
 using Oel.Api.Context;
 using Oel.Api.Services;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddProblemDetails();
+builder.Services.AddSingleton<PhotoProcessor>();
+builder.Services.AddScoped<PhotoStore>();
+builder.Services.AddScoped<PhotoCleanup>();
+builder.Services.AddHostedService<PhotoCleanupWorker>();
+builder.Services.AddHostedService<LegacyPhotoWorker>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("photo-upload", _ => RateLimitPartition.GetConcurrencyLimiter("photo-upload",
+        _ => new ConcurrencyLimiterOptions { PermitLimit = 2, QueueLimit = 0 }));
+});
 
 builder.Services.AddHttpClient<GeoapifyService>(client =>
 {
@@ -46,6 +59,8 @@ builder.Services.AddCors(options =>
 builder.Services.AddOpenApi();
 
 WebApplication app = builder.Build();
+app.UseExceptionHandler();
+app.UseRateLimiter();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

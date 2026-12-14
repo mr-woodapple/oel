@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { useBeer } from "@/api/hooks/useBeer";
+import { usePhotoUpload } from "@/api/hooks/usePhotoUpload";
 import { countryOptions } from "@/api/queries/countryQueries";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
@@ -50,7 +51,7 @@ export function AddBeerDrawer({ open, beer, onOpenChange }: AddBeerDrawerProps) 
   const countries = useQuery({ ...countryOptions, enabled: open });
   const countryItems = [{ value: "", label: "Keine Angabe" }, ...(countries.data ?? [])];
   const [form, setForm] = useState(() => beer ? formFromBeer(beer) : initialForm);
-  const [photo, setPhoto] = useState<File | null>(null);
+  const photoUpload = usePhotoUpload(open, beer?.id);
   const [removePhoto, setRemovePhoto] = useState(false);
 
   useEffect(() => {
@@ -59,7 +60,6 @@ export function AddBeerDrawer({ open, beer, onOpenChange }: AddBeerDrawerProps) 
     // Opening starts a fresh create/edit session with the current source data.
     // oxlint-disable-next-line react/set-state-in-effect
     setForm(beer ? formFromBeer(beer) : initialForm);
-    setPhoto(null);
     setRemovePhoto(false);
   }, [beer, open]);
 
@@ -69,6 +69,7 @@ export function AddBeerDrawer({ open, beer, onOpenChange }: AddBeerDrawerProps) 
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (photoUpload.blocked || addBeer.isPending || updateBeer.isPending) return;
 
     const beerInput: CreateBeerInput = {
       name: form.name.trim(),
@@ -80,7 +81,7 @@ export function AddBeerDrawer({ open, beer, onOpenChange }: AddBeerDrawerProps) 
       appearance: form.appearance.trim() || null,
       tastingNotes: form.tastingNotes.trim() || null,
       generalNotes: form.generalNotes.trim() || null,
-      photo,
+      photoId: photoUpload.photoId,
     };
 
     try {
@@ -216,8 +217,8 @@ export function AddBeerDrawer({ open, beer, onOpenChange }: AddBeerDrawerProps) 
 
           <PhotoInput
             id="beer-photo"
-            photo={photo}
-            onChange={setPhoto}
+            upload={photoUpload}
+            disabled={addBeer.isPending || updateBeer.isPending}
             existingPhotoUrl={beer?.photoUrl}
             existingPhotoRemoved={removePhoto}
             onExistingPhotoRemovedChange={setRemovePhoto}
@@ -255,7 +256,7 @@ export function AddBeerDrawer({ open, beer, onOpenChange }: AddBeerDrawerProps) 
           <Button
             type="submit"
             form="beer-form"
-            disabled={!form.style || addBeer.isPending || updateBeer.isPending}
+            disabled={!form.style || photoUpload.blocked || addBeer.isPending || updateBeer.isPending}
           >
             {addBeer.isPending || updateBeer.isPending
               ? "Wird gespeichert …"

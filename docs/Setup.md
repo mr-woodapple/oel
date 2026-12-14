@@ -30,3 +30,31 @@ beer-log location fields. Provider IDs are used for suggestions, not persisted.
 
 Bruno includes a request for the nearby-location endpoint. Verify nearby results
 with a configured key, plus invalid coordinates and the missing-key fallback.
+
+## Photo storage and maintenance
+
+Photos and their original/thumbnail/display variants remain in SQL Server, covered
+by the same database backup and restore as beers and logs. No object-storage service
+or additional photo volume is required. Keep the existing persistent SQL data
+volume; container writable layers alone are not durable storage.
+
+Magick.NET ships its native image processing binaries with the API. No separate
+ImageMagick process or scheduler container is needed. The API container must have
+a writable temporary directory for bounded native image-processing scratch space.
+Keep Magick.NET updated and verify HEIC/HEIF and AVIF decoding when changing runtime
+images or target architectures. Application-level upload and processing limits
+are described in [Design](Design.md).
+
+Migrations apply automatically at startup. Back up the database before upgrading.
+The photo migration retains legacy images during background conversion, temporarily
+duplicating those originals in the database; budget for the additional data and
+transaction-log space. Normal usage also stores an original plus two compressed
+derivatives per photo. Reconsider file/object storage if backup size or measured
+database growth becomes a problem; multiple sizes alone do not require it.
+
+Watch API logs for legacy conversion warnings and daily cleanup completion/failure.
+Cleanup runs at 03:00 UTC, catches up after downtime, and retries failures after
+five minutes. Legacy conversion retries invalid images daily; replacing an invalid
+photo through the UI is another recovery option. Neither worker deletes attached
+originals. The app does not add authentication for photo URLs: opaque IDs are not
+access control, so keep deployment behind the same access restrictions as the API.

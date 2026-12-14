@@ -1,4 +1,5 @@
 using Oel.Api.Models;
+using Oel.Api.Services;
 
 namespace Oel.Api.Contracts;
 
@@ -13,7 +14,9 @@ public sealed record BeerResponse(
     string? Appearance,
     string? TastingNotes,
     string? GeneralNotes,
-    string? PhotoUrl)
+    string? PhotoUrl,
+    string? ThumbnailUrl,
+    string? OriginalPhotoUrl)
 {
     public static BeerResponse FromEntity(Beer beer) => new(
         beer.Id,
@@ -26,5 +29,10 @@ public sealed record BeerResponse(
         beer.Appearance,
         beer.TastingNotes,
         beer.GeneralNotes,
-        beer.Photo is null ? null : $"/api/beer/{beer.Id}/photo");
+        beer.PhotoId is Guid id ? PhotoStore.Url(id, "display")
+            : beer.Photo is null ? null : $"/api/beer/{beer.Id}/photo",
+        beer.PhotoId is Guid thumbnailId ? PhotoStore.Url(thumbnailId, "thumbnail")
+            : beer.Photo is null ? null : $"/api/beer/{beer.Id}/photo",
+        beer.PhotoId is Guid originalId ? PhotoStore.Url(originalId, "original")
+            : beer.Photo is null ? null : $"/api/beer/{beer.Id}/photo");
 }

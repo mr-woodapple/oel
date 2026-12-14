@@ -14,10 +14,12 @@ export interface Beer {
   tastingNotes: string | null,
   generalNotes: string | null,
   photoUrl: string | null,
+  thumbnailUrl: string | null,
+  originalPhotoUrl: string | null,
 }
 
-export type CreateBeerInput = Omit<Beer, "id" | "photoUrl"> & {
-  photo: File | null;
+export type CreateBeerInput = Omit<Beer, "id" | "photoUrl" | "thumbnailUrl" | "originalPhotoUrl"> & {
+  photoId: string | null;
 };
 
 export type UpdateBeerInput = CreateBeerInput & {

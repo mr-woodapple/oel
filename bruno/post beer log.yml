@@ -39,4 +39,4 @@ settings:
   maxRedirects: 5
   forwardAuthorizationHeader: true
 
-docs: To include an optional photo, add a multipart file field named `photo`.
+docs: To include a photo, first POST the file as `photo` to /photo, then add its returned `id` here as a text field named `photoId`.

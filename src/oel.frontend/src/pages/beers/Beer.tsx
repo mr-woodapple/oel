@@ -87,11 +87,18 @@ export default function Beer() {
       </header>
 
       {beer.photoUrl && (
-        <img
-          src={beer.photoUrl}
-          alt={`${beer.name} von ${beer.brewery}`}
-          className="mt-6 aspect-video max-h-128 w-full rounded-lg border bg-muted object-cover"
-        />
+        <div>
+          <img
+            src={beer.photoUrl}
+            alt={`${beer.name} von ${beer.brewery}`}
+            className="mt-6 aspect-video max-h-128 w-full rounded-lg border bg-muted object-cover"
+          />
+          {beer.originalPhotoUrl && (
+            <a href={beer.originalPhotoUrl} className="mt-2 inline-block text-sm text-primary underline underline-offset-4">
+              Original herunterladen
+            </a>
+          )}
+        </div>
       )}
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)]">

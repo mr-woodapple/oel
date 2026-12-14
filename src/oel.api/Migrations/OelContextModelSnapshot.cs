@@ -62,6 +62,9 @@ namespace Oel.Api.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<Guid?>("PhotoId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Style")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -70,6 +73,8 @@ namespace Oel.Api.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PhotoId");
 
                     b.ToTable("Beers");
                 });
@@ -107,6 +112,9 @@ namespace Oel.Api.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<Guid?>("PhotoId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<double>("Rating")
                         .HasColumnType("float");
 
@@ -114,7 +122,76 @@ namespace Oel.Api.Migrations
 
                     b.HasIndex("BeerId");
 
+                    b.HasIndex("PhotoId");
+
                     b.ToTable("BeerLogs");
+                });
+
+            modelBuilder.Entity("Oel.Api.Models.PhotoAsset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("UploadedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UploadedAt");
+
+                    b.ToTable("Photos");
+                });
+
+            modelBuilder.Entity("Oel.Api.Models.PhotoJobState", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTimeOffset>("LastSuccessfulRun")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Name");
+
+                    b.ToTable("PhotoJobs");
+                });
+
+            modelBuilder.Entity("Oel.Api.Models.PhotoVariant", b =>
+                {
+                    b.Property<Guid>("PhotoAssetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Size")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("int");
+
+                    b.HasKey("PhotoAssetId", "Size");
+
+                    b.ToTable("PhotoVariants");
+                });
+
+            modelBuilder.Entity("Oel.Api.Models.Beer", b =>
+                {
+                    b.HasOne("Oel.Api.Models.PhotoAsset", null)
+                        .WithMany()
+                        .HasForeignKey("PhotoId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Oel.Api.Models.BeerLog", b =>
@@ -125,7 +202,26 @@ namespace Oel.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Oel.Api.Models.PhotoAsset", null)
+                        .WithMany()
+                        .HasForeignKey("PhotoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Beer");
+                });
+
+            modelBuilder.Entity("Oel.Api.Models.PhotoVariant", b =>
+                {
+                    b.HasOne("Oel.Api.Models.PhotoAsset", null)
+                        .WithMany("Variants")
+                        .HasForeignKey("PhotoAssetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Oel.Api.Models.PhotoAsset", b =>
+                {
+                    b.Navigation("Variants");
                 });
 #pragma warning restore 612, 618
         }

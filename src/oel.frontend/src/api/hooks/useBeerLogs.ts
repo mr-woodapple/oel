@@ -93,7 +93,7 @@ function createBeerLogFormData(
       formData.append("location.name", beerLog.location.name);
     }
   }
-  if (beerLog.photo !== null) formData.append("photo", beerLog.photo);
+  if (beerLog.photoId !== null) formData.append("photoId", beerLog.photoId);
   if (removePhoto) formData.append("removePhoto", "true");
 
   return formData;

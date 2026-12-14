@@ -31,4 +31,4 @@ settings:
 
 docs: |-
   `countryCode` is optional. Use a two-letter code from GET /country, or omit it for an unknown origin.
-  To include an optional photo, add a multipart file field named `photo`.
+  To include a photo, first POST the file as `photo` to /photo, then add its returned `id` here as a text field named `photoId`.

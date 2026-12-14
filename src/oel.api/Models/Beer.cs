@@ -20,6 +20,7 @@ public class Beer
     // Optional photo stored separately from normal API responses.
     public byte[]? Photo { get; set; }
     public string? PhotoContentType { get; set; }
+    public Guid? PhotoId { get; set; }
 
     // Navigation property for Entity Framework
     // public ICollection<BeerLog> Logs { get; set; } = new List<BeerLog>();
