@@ -5,6 +5,7 @@ import { useBeer } from "@/api/hooks/useBeer";
 import { useBeerLogs } from "@/api/hooks/useBeerLogs";
 import { Rating } from "@/components/beerlogs/Rating";
 import { DeleteConfirmationDialog } from "@/components/shared/DeleteConfirmationDialog";
+import { PhotoViewer } from "@/components/shared/PhotoViewer";
 import { ErrorState, ListSkeleton } from "@/components/shared/QueryState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -81,18 +82,14 @@ export default function BeerLog() {
       </header>
 
       {log.photoUrl && (
-        <div>
-          <img
-            src={log.photoUrl}
-            alt={`Foto zum Bier-Log${beer ? ` von ${beer.name}` : ""}`}
-            className="mt-5 aspect-video max-h-128 w-full rounded-lg bg-muted object-cover"
-          />
-          {log.originalPhotoUrl && (
-            <a href={log.originalPhotoUrl} className="mt-2 inline-block text-sm text-primary underline underline-offset-4">
-              Original herunterladen
-            </a>
-          )}
-        </div>
+        <PhotoViewer
+          key={log.photoUrl}
+          className="mt-5"
+          displayUrl={log.photoUrl}
+          thumbnailUrl={log.thumbnailUrl}
+          originalUrl={log.originalPhotoUrl}
+          alt={`Foto zum Bier-Log${beer ? ` von ${beer.name}` : ""}`}
+        />
       )}
 
       <Card className="mt-5 rounded-lg text-base">

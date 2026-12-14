@@ -5,6 +5,7 @@ import { useBeer } from "@/api/hooks/useBeer";
 import { useBeerLogs } from "@/api/hooks/useBeerLogs";
 import { BeerLogListItem } from "@/components/beerlogs/BeerLogListItem";
 import { DeleteConfirmationDialog } from "@/components/shared/DeleteConfirmationDialog";
+import { PhotoViewer } from "@/components/shared/PhotoViewer";
 import { ErrorState, ListSkeleton } from "@/components/shared/QueryState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -87,18 +88,14 @@ export default function Beer() {
       </header>
 
       {beer.photoUrl && (
-        <div>
-          <img
-            src={beer.photoUrl}
-            alt={`${beer.name} von ${beer.brewery}`}
-            className="mt-6 aspect-video max-h-128 w-full rounded-lg border bg-muted object-cover"
-          />
-          {beer.originalPhotoUrl && (
-            <a href={beer.originalPhotoUrl} className="mt-2 inline-block text-sm text-primary underline underline-offset-4">
-              Original herunterladen
-            </a>
-          )}
-        </div>
+        <PhotoViewer
+          key={beer.photoUrl}
+          className="mt-6"
+          displayUrl={beer.photoUrl}
+          thumbnailUrl={beer.thumbnailUrl}
+          originalUrl={beer.originalPhotoUrl}
+          alt={`${beer.name} von ${beer.brewery}`}
+        />
       )}
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)]">

@@ -81,3 +81,7 @@ worker incrementally converts legacy photos on startup and once a day. It checks
 the source again before attaching, so concurrent edits are not overwritten.
 Unconvertible originals remain accessible and conversion failures are logged and
 retried; redundant legacy columns can be removed in a future verified migration.
+
+## Photo display
+
+Detail pages show photos in a 4:3 frame capped at 60% of the viewport height. Photos are never cropped: portrait and panorama images are letterboxed, and the empty space is filled with a blurred, dimmed copy of the thumbnail. Tapping the photo opens a full-screen lightbox that shows the display variant immediately and crossfades to the original once it loads; if the browser cannot decode the original (for example HEIC), the display variant stays. The lightbox closes via the close button, Escape, or a tap outside the image, and offers **Original herunterladen**. Form previews use the same frame without the lightbox.

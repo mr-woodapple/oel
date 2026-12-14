@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { Check, ImagePlus, LoaderCircle, X } from "lucide-react";
 
 import type { PhotoUpload } from "@/api/hooks/usePhotoUpload";
+import { PhotoFrame } from "@/components/shared/PhotoViewer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -145,7 +146,6 @@ function PhotoPreview({ url }: { url: string }) {
       Keine Vorschau verfügbar
     </div>
   ) : (
-    <img src={url} alt="Vorschau des Fotos" className="aspect-4/3 max-h-72 w-full object-cover"
-      onError={() => setFailed(true)} />
+    <PhotoFrame src={url} alt="Vorschau des Fotos" className="max-h-72 rounded-none" onError={() => setFailed(true)} />
   );
 }
