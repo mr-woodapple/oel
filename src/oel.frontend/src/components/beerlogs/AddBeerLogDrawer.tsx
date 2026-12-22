@@ -1,19 +1,20 @@
 import { Fragment, useEffect, useState, type FormEvent } from "react";
 
+import { Button } from "@/components/ui/button";
+import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
 import { useBeer } from "@/api/hooks/useBeer";
 import { useBeerLogs } from "@/api/hooks/useBeerLogs";
 import { usePhotoUpload } from "@/api/hooks/usePhotoUpload";
-import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PhotoInput } from "@/components/shared/PhotoInput";
+import FormField from "@/components/shared/form/FormField";
+import { LocationPicker } from "@/components/beerlogs/LocationPicker";
 import { servingFormats } from "@/data/servingFormats";
 import { localDateTimeToOffset, toLocalDateTimeInput } from "@/lib/beerFormatting";
 import type { BeerLog, BeerLogLocation, CreateBeerLogInput, UpdateBeerLogInput } from "@/models/BeerLog";
-import { PhotoInput } from "@/components/shared/PhotoInput";
-import { LocationPicker } from "@/components/beerlogs/LocationPicker";
-import FormField from "@/components/shared/form/FormField";
-import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
 
 type AddBeerLogDrawerProps = {
   open: boolean;

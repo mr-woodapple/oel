@@ -18,7 +18,8 @@ export interface Beer {
   originalPhotoUrl: string | null,
 }
 
-export type CreateBeerInput = Omit<Beer, "id" | "photoUrl" | "thumbnailUrl" | "originalPhotoUrl"> & {
+export type CreateBeerInput = Omit<Beer, "id" | "countryCode" | "photoUrl" | "thumbnailUrl" | "originalPhotoUrl"> & {
+  countryCode: string;
   photoId: string | null;
 };
 

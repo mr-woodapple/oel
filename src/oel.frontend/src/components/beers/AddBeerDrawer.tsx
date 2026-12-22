@@ -1,13 +1,15 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 
+import { Button } from "@/components/ui/button";
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { Input } from "@/components/ui/input";
+import { Combobox, ComboboxInput, ComboboxContent, ComboboxEmpty, ComboboxList, ComboboxItem } from "@/components/ui/combobox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
 import { useBeer } from "@/api/hooks/useBeer";
 import { usePhotoUpload } from "@/api/hooks/usePhotoUpload";
 import { countryOptions } from "@/api/queries/countryQueries";
-import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { PhotoInput } from "@/components/shared/PhotoInput";
 import FormField from "@/components/shared/form/FormField";
@@ -46,10 +48,15 @@ function formFromBeer(beer: Beer) {
   };
 }
 
+/**
+ * Renders the drawer to log a new beer.
+ *
+ * @returns The component.
+ */
 export function AddBeerDrawer({ open, beer, onOpenChange }: AddBeerDrawerProps) {
   const { addBeer, updateBeer } = useBeer();
   const countries = useQuery({ ...countryOptions, enabled: open });
-  const countryItems = [{ value: "", label: "Keine Angabe" }, ...(countries.data ?? [])];
+  const countryItems = countries.data ?? [];
   const [form, setForm] = useState(() => beer ? formFromBeer(beer) : initialForm);
   const photoUpload = usePhotoUpload(open, beer?.id);
   const [removePhoto, setRemovePhoto] = useState(false);
@@ -74,7 +81,7 @@ export function AddBeerDrawer({ open, beer, onOpenChange }: AddBeerDrawerProps) 
     const beerInput: CreateBeerInput = {
       name: form.name.trim(),
       brewery: form.brewery.trim(),
-      countryCode: form.countryCode || null,
+      countryCode: form.countryCode,
       style: form.style.trim(),
       abv: form.abv === "" ? null : Number(form.abv),
       ibu: form.ibu === "" ? null : Number(form.ibu),
@@ -140,24 +147,33 @@ export function AddBeerDrawer({ open, beer, onOpenChange }: AddBeerDrawerProps) 
             </FormField>
           </div>
 
-          <FormField label="Herkunftsland" htmlFor="beer-country">
-            <Select
+          <FormField label="Herkunftsland" htmlFor="beer-country" required>
+            <Combobox
+              autoHighlight
               items={countryItems}
-              value={form.countryCode}
-              onValueChange={(value) => updateField("countryCode", value ?? "")}
-              disabled={!countries.data?.length}
+              itemToStringLabel={(country) => country.label}
+              value={countryItems.find((country) => country.value === form.countryCode) ?? null}
+              onValueChange={(country) => updateField("countryCode", country?.value ?? "")}
+              isItemEqualToValue={(item, value) => item.value === value.value}
             >
-              <SelectTrigger id="beer-country" className="w-full">
-                <SelectValue placeholder="Land auswählen" />
-              </SelectTrigger>
-              <SelectContent alignItemWithTrigger={false}>
-                {countryItems.map((country) => (
-                  <SelectItem key={country.value} value={country.value}>
-                    {country.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              <ComboboxInput
+                id="beer-country"
+                placeholder="Land auswählen"
+                disabled={!countries.data?.length}
+                required
+              />
+              <ComboboxContent>
+                <ComboboxEmpty>Keine Länder verfügbar.</ComboboxEmpty>
+                <ComboboxList>
+                  {(country) => (
+                    <ComboboxItem key={country.value} value={country}>
+                      {country.label}
+                    </ComboboxItem>
+                  )}
+                </ComboboxList>
+              </ComboboxContent>
+            </Combobox>
+
             {countries.isPending && <p className="text-sm text-muted-foreground">Länder werden geladen …</p>}
             {countries.isError && (
               <div role="alert" className="text-sm text-destructive">
